@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Post Pulse</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one centred working column — input bench on top, a "lab report" result card below with a dial, criteria bars and the highlighted post text. */
+:root{
+  --bg:#f3f6f6; --surface:#ffffff; --ink:#10282b; --muted:#5b7073; --line:#d6e0e1;
+  --accent:#0f7c7a; --accent-ink:#ffffff; --accent-soft:#e0f1f0;
+  --good:#1f8a4c; --warn:#b7791f; --bad:#c2412d;
+  --mark-bad:#fbe1dc; --mark-good:#dcf1e4; --mark-warn:#fbeed6;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1617; --surface:#132224; --ink:#e3eeee; --muted:#93a8aa; --line:#24393b;
+  --accent:#3fbfb9; --accent-ink:#06201f; --accent-soft:#16393a;
+  --good:#4cc27e; --warn:#e0a84a; --bad:#ef6b55;
+  --mark-bad:#4a221c; --mark-good:#173a26; --mark-warn:#45331a; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);padding:32px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header h1{font:700 clamp(28px,5vw,40px)/1.1 var(--f-display);margin:0;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted);max-width:64ch}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.lang button{border:0;border-radius:0;padding:7px 12px;font:600 12px var(--f-mono);background:transparent;color:var(--muted)}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.mode{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font:12px var(--f-mono);color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:99px}
+.mode i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.mode.on i{background:var(--good)}
+.bench{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:13px}
+.lbl{display:flex;flex-direction:column;gap:6px}
+.hint{font-weight:400;color:var(--muted);font-size:12.5px}
+input[type=url],textarea{width:100%;font:14px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 12px}
+textarea{min-height:110px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:600 14px var(--f-body);border-radius:9px;padding:11px 18px;cursor:pointer;border:1px solid transparent}
+.primary{background:var(--accent);color:var(--accent-ink)}
+.primary:disabled{opacity:.55;cursor:default}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.status{font-size:13px;color:var(--muted)}
+.status.err{color:var(--bad)}
+.report{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);font:12px var(--f-mono);color:var(--muted)}
+.rhead .src{min-width:0;overflow-wrap:anywhere}
+.tag{font:600 11px var(--f-mono);padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.rbody{padding:22px 20px;display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:start}
+@media (max-width:560px){.rbody{grid-template-columns:1fr;justify-items:center}.rbody>.sum{justify-self:stretch}}
+.dial{width:180px;max-width:100%}
+.sum{min-width:0;display:flex;flex-direction:column;gap:10px}
+.verdict{font:700 22px/1.2 var(--f-display);margin:0}
+.topic{font-size:13px;color:var(--muted)}
+.sum p{margin:0;max-width:62ch}
+.conf{font-size:12.5px;color:var(--muted)}
+.sec{padding:4px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.sec h3{font:600 12px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:8px 0 0}
+.c{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:4px 12px;align-items:center}
+.c .name{font-weight:600;font-size:14px}
+.c .val{font:600 13px var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.c .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.c .bar i{display:block;height:100%;border-radius:3px}
+.c .note{grid-column:1/-1;font-size:13px;color:var(--muted)}
+ul.flags{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+ul.flags li.pos::marker{color:var(--good)} ul.flags li.neg::marker{color:var(--bad)}
+.safety{margin:0 20px 20px;padding:12px 14px;border-radius:10px;border-left:4px solid var(--warn);background:var(--bg);font-size:14px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;max-height:320px;overflow:auto}
+mark{color:inherit;border-radius:3px;padding:0 2px}
+mark.neg{background:var(--mark-bad)} mark.pos{background:var(--mark-good)} mark.dose{background:var(--mark-warn)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{width:12px;height:12px;border-radius:3px;display:inline-block}
+.skipcard{padding:28px 20px}
+.skipcard .big{font:700 22px var(--f-display);margin:0}
+.skipcard p{margin:4px 0 0;color:var(--muted)}
+.foot{font-size:12.5px;color:var(--muted);max-width:70ch}
+@media (prefers-reduced-motion:no-preference){.c .bar i{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><h1>Post Pulse</h1><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" id="lang-es" data-lang="es">ES</button><button type="button" id="lang-en" data-lang="en">EN</button></div></div>
+    <p data-i18n="intro">Paste a link to an Instagram or Facebook post about health, medicine or self‑medication and get a trust score from 0 to 100, with the reasons behind it. Posts that aren't about health are skipped.</p>
+    <div class="mode" id="mode"><i></i><span id="modeText"></span></div>
+  </header>
+
+  <form class="bench" id="form" novalidate>
+    <div class="lbl">
+      <label for="url" data-i18n="linkLabel">Post link</label>
+      <input type="url" id="url" data-i18n-ph="linkPh" placeholder="https://www.instagram.com/p/…  or  https://www.facebook.com/…" autocomplete="off">
+    </div>
+    <div class="lbl">
+      <label for="caption"><span data-i18n="textLabel">Post text</span> <span class="hint" data-i18n="textHint">— filled in from the link when possible; otherwise copy the caption from the app and paste it here</span></label>
+      <textarea id="caption" data-i18n-ph="textPh" placeholder="Paste the post's caption or text here…"></textarea>
+    </div>
+    <div class="row">
+      <button class="primary" id="go" type="submit" data-i18n="check">Check this post</button>
+      <button class="ghost" id="clear" type="button" data-i18n="clear">Clear</button>
+      <span class="status" id="status" role="status"></span>
+    </div>
+  </form>
+
+  <section id="out" aria-live="polite"></section>
+
+  <p class="foot" data-i18n="foot">Post Pulse runs on your computer and nothing is sent anywhere except the link you check, which goes to Instagram or Facebook. The score comes from built‑in rules: it looks for health claims, cited evidence, credentials, sales pitches, alarm language and risky self‑medication advice. It's a first read, not medical advice. Check with a pharmacist or doctor before you start, stop or change any medication.</p>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+
+
+/* ---------- language ---------- */
+const STR = {
+ en:{
+  intro:"Paste a link to an Instagram or Facebook post about health, medicine or self‑medication and get a trust score from 0 to 100, with the reasons behind it. Posts that aren't about health are skipped.",
+  linkLabel:"Post link", linkPh:"https://www.instagram.com/p/…  or  https://www.facebook.com/…",
+  textLabel:"Post text", textHint:"— filled in from the link when possible; otherwise copy the caption from the app and paste it here",
+  textPh:"Paste the post's caption or text here…", check:"Check this post", clear:"Clear",
+  foot:"Post Pulse runs on your computer and nothing is sent anywhere except the link you check, which goes to Instagram or Facebook. The score comes from built‑in rules: it looks for health claims, cited evidence, credentials, sales pitches, alarm language and risky self‑medication advice. It's a first read, not medical advice. Check with a pharmacist or doctor before you start, stop or change any medication.",
+  modeChecking:"Checking for the link reader…", modeOn:"Link reader on — post text is fetched from the link", modeOff:"Link reader off — paste the post text (start the helper to read links)",
+  errHost:"That link isn't from Instagram or Facebook.", errEmpty:"Paste a post link, the post text, or both.", reading:"Reading the post…",
+  errRead:"Couldn't read this post (it may be private or need a login). Copy the caption from the app, paste it above and check again.",
+  errNoReader:"Paste the post text above. To read links automatically, start the helper program (see the README).",
+  pasted:"Pasted text", tagExample:"Example", tagHealth:"Health post", tagSkip:"Skipped", exampleLabel:"Example post · not a real account",
+  skipBig:"Not a health post", skipText:"This post doesn't talk about medicine, treatments, symptoms or health claims, so it was skipped and no trust score was given.",
+  hScored:"How it scored", hFound:"What we found", hText:"Post text", lgBad:"Red flag", lgDose:"Dosing", lgGood:"Trust signal", outOf:"out of 100", aria:"Trust score {n} out of 100",
+  c1:"Agreement with medical consensus", c1harm:"Contains advice that goes against standard medical guidance and could cause harm.", c1cons:"Makes sweeping or exaggerated claims that mainstream medicine doesn't support.", c1ok:"No obvious claims that contradict mainstream medical guidance.",
+  c2:"Evidence and sources", c2ev:"Refers to research or a recognised health authority. Check that the source really says this.", c2anec:"Leans on personal stories instead of evidence.", c2none:"No studies or health authorities are cited.",
+  c3:"Author credibility", c3yes:"The post mentions medical credentials. Confirm them on the author's profile or a licensing registry.", c3no:"No medical credentials are mentioned in the post.",
+  c4:"Commercial or conflict of interest", c4yes:"The post is selling something or carries a sponsorship, which can bias the claims.", c4no:"No sales pitch, promo code or sponsorship found.",
+  c5:"Tone and framing", c5bad:"Uses alarm, urgency or shouting to persuade.", c5mid:"Some hype or emotional language.", c5ok:"Measured, calm wording.",
+  v:["Very low trust","Low trust","Mixed — verify","Mostly reliable","High trust"],
+  sBoth:"Main concerns: {n}. In its favour: {p}.", sNeg:"Main concerns: {n}. Nothing in the post backs up its claims with evidence.", sPos:"No red flags found. In its favour: {p}.", sNone:"No red flags found, but the post also gives no sources or credentials, so treat it as unverified.",
+  and:" and ",
+  safeHarm:"Following this advice could be dangerous. Don't stop, replace or change a medication based on a social media post; ask a pharmacist or doctor first.",
+  safeDose:"This post gives specific doses. The right dose depends on your age, weight, other medicines and health conditions, so check with a pharmacist before taking anything.",
+  confLow:"Low confidence: there's very little text to judge. Paste the full caption for a better read.", confMid:"Moderate confidence: short post.",
+  topics:["Vaccines","Antibiotics","Cancer","Diabetes","Weight‑loss medication","Supplements and vitamins","Mental health","Colds, flu and COVID","Detox products","Pain relief","Heart and blood pressure","Hormones","General health"]
+ },
+ es:{
+  intro:"Pega el enlace de una publicación de Instagram o Facebook sobre salud, medicamentos o automedicación y obtén una puntuación de confianza de 0 a 100, con los motivos. Las publicaciones que no tratan de salud se omiten.",
+  linkLabel:"Enlace de la publicación", linkPh:"https://www.instagram.com/p/…  o  https://www.facebook.com/…",
+  textLabel:"Texto de la publicación", textHint:"— se completa desde el enlace cuando es posible; si no, copia el texto en la app y pégalo aquí",
+  textPh:"Pega aquí el texto o la descripción de la publicación…", check:"Analizar publicación", clear:"Borrar",
+  foot:"Post Pulse funciona en tu computadora y no envía nada a ningún sitio, salvo el enlace que analizas, que va a Instagram o Facebook. La puntuación sale de reglas integradas: busca afirmaciones de salud, evidencia citada, títulos profesionales, ventas, lenguaje alarmista y consejos de automedicación peligrosos. Es una primera lectura, no un consejo médico. Consulta a un farmacéutico o médico antes de empezar, dejar o cambiar cualquier medicamento.",
+  modeChecking:"Buscando el lector de enlaces…", modeOn:"Lector de enlaces activo — el texto se obtiene del enlace", modeOff:"Lector de enlaces inactivo — pega el texto (abre el asistente para leer enlaces)",
+  errHost:"Ese enlace no es de Instagram ni de Facebook.", errEmpty:"Pega el enlace, el texto de la publicación o ambos.", reading:"Leyendo la publicación…",
+  errRead:"No se pudo leer esta publicación (puede ser privada o pedir inicio de sesión). Copia el texto en la app, pégalo arriba y vuelve a analizar.",
+  errNoReader:"Pega arriba el texto de la publicación. Para leer enlaces automáticamente, abre el asistente (consulta el LEEME).",
+  pasted:"Texto pegado", tagExample:"Ejemplo", tagHealth:"Salud", tagSkip:"Omitida", exampleLabel:"Publicación de ejemplo · no es una cuenta real",
+  skipBig:"No trata de salud", skipText:"Esta publicación no habla de medicamentos, tratamientos, síntomas ni afirmaciones de salud, así que se omitió y no tiene puntuación.",
+  hScored:"Cómo se puntuó", hFound:"Qué encontramos", hText:"Texto de la publicación", lgBad:"Señal de alerta", lgDose:"Dosis", lgGood:"Señal de confianza", outOf:"de 100", aria:"Puntuación de confianza {n} de 100",
+  c1:"Acuerdo con el consenso médico", c1harm:"Contiene consejos contrarios a las recomendaciones médicas habituales que pueden causar daño.", c1cons:"Hace afirmaciones exageradas o absolutas que la medicina convencional no respalda.", c1ok:"No hay afirmaciones evidentes que contradigan las recomendaciones médicas.",
+  c2:"Evidencia y fuentes", c2ev:"Menciona investigaciones o una autoridad sanitaria reconocida. Comprueba que la fuente diga realmente eso.", c2anec:"Se apoya en historias personales en lugar de evidencia.", c2none:"No cita estudios ni autoridades sanitarias.",
+  c3:"Credibilidad del autor", c3yes:"La publicación menciona títulos médicos. Confírmalos en el perfil del autor o en un registro profesional.", c3no:"La publicación no menciona títulos médicos.",
+  c4:"Interés comercial o conflicto de intereses", c4yes:"La publicación vende algo o está patrocinada, lo que puede sesgar lo que dice.", c4no:"No hay ventas, códigos promocionales ni patrocinio.",
+  c5:"Tono y enfoque", c5bad:"Usa alarma, urgencia o mayúsculas para convencer.", c5mid:"Algo de exageración o lenguaje emocional.", c5ok:"Lenguaje mesurado y tranquilo.",
+  v:["Confianza muy baja","Confianza baja","Mixta — verifica","Mayormente fiable","Confianza alta"],
+  sBoth:"Principales problemas: {n}. A su favor: {p}.", sNeg:"Principales problemas: {n}. Nada en la publicación respalda sus afirmaciones con evidencia.", sPos:"No se encontraron señales de alerta. A su favor: {p}.", sNone:"No se encontraron señales de alerta, pero tampoco da fuentes ni títulos, así que tómala como no verificada.",
+  and:" y ",
+  safeHarm:"Seguir este consejo puede ser peligroso. No dejes, sustituyas ni cambies un medicamento por una publicación en redes sociales; consulta antes a un farmacéutico o médico.",
+  safeDose:"Esta publicación da dosis concretas. La dosis correcta depende de tu edad, peso, otros medicamentos y problemas de salud, así que consulta a un farmacéutico antes de tomar nada.",
+  confLow:"Confianza baja en el análisis: hay muy poco texto. Pega la descripción completa para un mejor resultado.", confMid:"Confianza moderada en el análisis: publicación corta.",
+  topics:["Vacunas","Antibióticos","Cáncer","Diabetes","Medicamentos para bajar de peso","Suplementos y vitaminas","Salud mental","Resfriados, gripe y COVID","Productos detox","Alivio del dolor","Corazón y presión arterial","Hormonas","Salud en general"]
+ }
+};
+let LANG = "es";
+try { const saved = localStorage.getItem("pp-lang"); if (saved === "en" || saved === "es") LANG = saved; } catch {}
+const T = (k, vars) => { let s = STR[LANG][k]; if (vars) for (const v in vars) s = s.replace("{"+v+"}", vars[v]); return s; };
+const labelOf = r => LANG === "es" ? r.es : r.label;
+
+/* ---------- text normalisation with index map (for highlighting) ---------- */
+function normalize(src){
+  let out = "", map = [];
+  for (let i = 0; i < src.length; i++){
+    const n = src[i].normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+    for (const ch of n){ out += ch; map.push(i); }
+  }
+  return { text: out, map };
+}
+
+/* ---------- health detection lexicon (English / Spanish / French) ---------- */
+const HEALTH = [
+  [/\b(medic(ation|ine|amento|ament)s?|drugs?|pills?|pastillas?|tablets?|capsules?|capsulas?|comprimidos?|dos(e|age|is|es)|\d+\s?(mg|mcg|ml|iu|ui)\b)/g, 3],
+  [/\b(antibiotic\w*|antibiotique\w*|vaccin\w*|vacun\w*|ibuprofen\w*|paracetamol|acetaminophen|tylenol|advil|aspirin\w*|aspirina|amoxicil\w*|ivermectin\w*|metformin\w*|insulin\w*|ozempic|semaglutid\w*|wegovy|antidepressant\w*|antidepresiv\w*|painkillers?|analgesic\w*|steroids?|cortiso\w*|melatonin\w*|probiotic\w*|supplements?|suplementos?|vitamin\w*|minerals?|omega.?3)\b/g, 3],
+  [/\b(prescri\w*|receta medica|ordonnance|pharmac\w*|farmac\w*|doctors?|medicos?|medecins?|physicians?|nurses?|enfermer\w*|hospital\w*|clinic\w*|clinica\w*|therap\w*|terapia\w*|treatment\w*|tratamiento\w*|traitement\w*|cur(e|es|ed|a|ar)|remed(y|ies|io|ios|e)|heal(s|ed|ing)?|sanar|curar)\b/g, 2],
+  [/\b(cancer|tumou?r\w*|diabet\w*|hypertension|hipertension|blood (pressure|sugar)|presion arterial|cholesterol|colesterol|infection\w*|infeccion\w*|virus|viral|bacteri\w*|covid\w*|influenza|flu|gripe|grippe|cold sores?|resfriado|asthma|asma|arthritis|artritis|migraine\w*|migrana\w*|thyroid\w*|tiroid\w*|hormon\w*|anxiety|ansiedad|anxiete|depression|depresion|insomnia|insomnio|adhd|tdah|autism\w*|autismo|alzheimer\w*|dementia|demencia|obesity|obesidad|disease\w*|enfermedad\w*|maladie\w*|illness\w*|symptom\w*|sintoma\w*|symptome\w*|diagnos\w*|immun\w*|inmun\w*|detox\w*|desintoxic\w*|inflammation|inflamacion|side effects?|efectos? secundarios?|pain|dolor|douleur|fever|fiebre|fievre)\b/g, 2],
+  [/\b(health|healthy|salud|sante|wellness|bienestar|medical|medico|medicinal|clinical|nutrition\w*|nutricion\w*|diet(ary)?|dieta)\b/g, 1]
+];
+
+/* ---------- scoring rules ---------- */
+// cat: consensus | harm | dose | commercial | tone | anecdote | evidence | authority | author | hedge
+const RULES = [
+  {cat:"consensus", label:"Miracle or cure‑all claims", es:"Promesas milagrosas o de curarlo todo", re:/\b(miracle\w*|milagr\w*|miracul\w*|cures? (all|everything|cancer|diabetes|autism)|cura (el |la |los )?(cancer|diabetes|todo)|gueri\w* (tout|le cancer)|100 ?% (natural|effective|guaranteed|efectiv\w*|garantiz\w*)|instant(ly)? (cure|relief|results)|cur(es|ed|a) in \d+ (days?|dias|hours?|horas))\b/g},
+  {cat:"consensus", label:"“They don't want you to know” framing", es:"Discurso de “lo que no quieren que sepas”", re:/(big pharma|doctors (don'?t|do not|won'?t) (want you to know|tell you)|they (don'?t|do not) want you to know|los medicos no (quieren|te dicen)|lo que no te dicen|hidden cure|cura (oculta|escondida)|suppressed (cure|treatment)|the truth about (vaccines|chemo|statins))/g},
+  {cat:"consensus", label:"Detox or immune‑boost claims", es:"Promesas de detox o de reforzar las defensas", re:/\b(detox\w*|desintoxic\w*|cleanse (your )?(liver|body|blood|kidneys)|limpia (tu |el )?(higado|cuerpo|sangre)|boost (your )?immun\w*|refuerza (tu |el )?sistema inmun\w*|booste\w* (votre |ton )?immunite)\b/g},
+  {cat:"consensus", label:"Claims of zero side effects or risk", es:"Asegura que no hay efectos secundarios ni riesgos", re:/(no side effects|zero side effects|sin efectos secundarios|sans effets secondaires|completely safe|100 ?% safe|totalmente segur\w*|zero risk|sin riesgos?)/g},
+  {cat:"harm", label:"Tells people to stop or replace proven treatment", es:"Pide dejar o sustituir un tratamiento probado", re:/(stop taking (your )?(meds|medications?|insulin|pills|antidepressants?)|throw (away|out) your (meds|pills)|deja(r)? (de tomar|tu tratamiento|el tratamiento|la insulina)|instead of (chemo\w*|medications?|antibiotics|vaccin\w*|insulin|seeing a doctor|going to the doctor)|en (lugar|vez) de (ir al medico|medicamentos|la quimio\w*|vacun\w*|la insulina)|(don'?t|do not) need (a doctor|meds|medication|vaccines?)|no necesitas (medico|medicamentos|vacunas?))/g},
+  {cat:"harm", label:"Vaccine misinformation", es:"Desinformación sobre vacunas", re:/(vaccines? (cause|causes|causing) (autism|cancer|infertility|death)|vacunas? (causan|provocan) (autismo|cancer|infertilidad)|vaccine (microchip|shedding)|microchips? (in|en) (the )?(vaccines?|vacunas?))/g},
+  {cat:"harm", label:"Medication without a prescription", es:"Medicamentos sin receta", re:/(without (a )?prescription|no prescription (needed|required)|sin receta|sin prescripcion|sans ordonnance)/g},
+  {cat:"harm", label:"Self‑treating with antibiotics", es:"Automedicación con antibióticos", re:/(leftover (antibiotics|pills|meds|medication)|antibioticos? (que (te|me|nos|les|le) (sobraron|quedaron|sobro|quedo)|sobrantes)|restes? d'antibiotiques|antibiotics? (for|para|pour) (a |el |la |un |une )?(cold|flu|virus|gripe|resfriado|rhume|grippe|covid))/g},
+  {cat:"harm", label:"Advice to exceed the normal dose", es:"Consejo de superar la dosis normal", re:/(double (the|your) dose|doble (de la )?dosis|more than the recommended|mas de la dosis|megados\w*|mega.?dose\w*)/g},
+  {cat:"harm", label:"Promotes a known dangerous remedy", es:"Promueve un remedio peligroso conocido", re:/\b(mms|miracle mineral|chlorine dioxide|dioxido de cloro|turpentine|trementina|colloidal silver|plata coloidal|black salve|drink(ing)? (hydrogen )?peroxide|borax|urine therapy|terapia de orina)\b/g},
+  {cat:"dose", label:"Gives specific dosing", es:"Da dosis concretas", re:/(\b\d+([.,]\d+)?\s?(mg|mcg|µg|ml|iu|ui|gotas|drops)\b|\b\d+ (pills|tablets|pastillas|capsules|capsulas|comprimidos)\b|(twice|three times|\d+ times) a day|cada \d+ horas|every \d+ hours|\d+ veces al dia|toutes les \d+ heures)/g},
+  {cat:"commercial", label:"Sales link or “link in bio”", es:"Enlace de venta o “link en la bio”", re:/(link in (my )?bio|enlace en (mi )?bio|lien dans (ma )?bio|shop now|buy now|compra (ya|ahora)|order (now|yours)|pide (el )?tuyo|achetez)/g},
+  {cat:"commercial", label:"Discount or promo code", es:"Descuento o código promocional", re:/(discount|descuento|promo ?code|use (my )?code|codigo|code promo|\d+ ?% off|\d+ ?% de descuento|free shipping|envio gratis)/g},
+  {cat:"commercial", label:"Sponsored or affiliate content", es:"Contenido patrocinado o de afiliados", re:/(#ad\b|#sponsored|#publicidad|#partner|paid partnership|colaboracion pagada|affiliate|afiliad\w*)/g},
+  {cat:"commercial", label:"Asks you to message to buy", es:"Pide escribir por mensaje para comprar", re:/(dm (me|for|to order)|send (me )?a dm|escribeme|mandame (un )?mensaje|whatsapp|limited stock|ultimas unidades|only \d+ left)/g},
+  {cat:"tone", label:"Urgent or fear‑based language", es:"Lenguaje alarmista o de urgencia", re:/(before it'?s (too late|deleted|taken down)|share (this )?(before|now|with everyone)|comparte (antes|ya|esto)|urgent\w*|act now|don'?t wait|no esperes|they'?re hiding|te estan ocultando|wake up|despierta)/g},
+  {cat:"anecdote", label:"Relies on personal testimony", es:"Se apoya en testimonios personales", re:/(worked for me|it worked|me funciono|a mi me sirvio|i (healed|cured) (myself|my)|me cure|my (mom|mother|dad|friend|husband|wife|son|daughter) (was cured|healed|got better)|testimon\w*|true story|historia real)/g},
+  {cat:"evidence", label:"Cites research", es:"Cita investigaciones", re:/\b(study|studies|estudios?|etudes?|research(ers)?|investigacion\w*|clinical trials?|ensayos? clinicos?|randomi[sz]ed|meta.?analys\w*|systematic review|revision sistematica|peer.?reviewed|journal|pubmed|doi(\.org|:)|lancet|nejm|jama|bmj|cochrane)\b/g},
+  {cat:"authority", label:"Points to a health authority", es:"Remite a una autoridad sanitaria", re:/(who\.int|cdc\.gov|nih\.gov|canada\.ca|health canada|sante canada|mayo ?clinic|nhs\.uk|\bfda\b|\bema\b|world health organi[sz]ation|organizacion mundial de la salud|\boms\b|ministry of health|ministerio de salud|\.gov\b|\.edu\b)/g},
+  {cat:"author", label:"Author states medical credentials", es:"El autor menciona títulos médicos", re:/(\bdr\.? [a-z]|\bmd\b|m\.d\.|pharmd|\bpharmacist|farmaceutic\w*|pharmacien\w*|registered (nurse|dietitian)|\brn\b|\brd\b|physician|board.?certified|nurse practitioner|cardiolog\w*|endocrinolog\w*|pediatri\w*|dermatolog\w*|medico (general|especialista|cirujano)|licensed (doctor|physician))/g},
+  {cat:"hedge", label:"Recommends talking to a professional", es:"Recomienda consultar a un profesional", re:/(consult (your|a|with a) (doctor|physician|pharmacist|healthcare|health care|provider)|talk (to|with) your (doctor|pharmacist|provider)|ask your (doctor|pharmacist)|speak (to|with) a (healthcare|health care|medical)|consulta (a |con )?(tu|un) (medico|farmaceutico)|consulte(z)? (votre|un) (medecin|pharmacien)|not medical advice|no es (un )?consejo medico)/g},
+  {cat:"hedge", label:"Acknowledges limits or side effects", es:"Reconoce límites o efectos secundarios", re:/(side effects (include|may|can)|efectos secundarios (incluyen|pueden)|may help|could help|puede ayudar|evidence (suggests|shows|is limited)|more research is needed|se necesita(n)? mas (investigacion|estudios)|results (may )?vary|los resultados varian)/g}
+];
+const POS = new Set(["evidence","authority","author","hedge"]);
+
+const clamp = n => Math.max(0, Math.min(100, Math.round(n)));
+
+function analyze(raw){
+  const N = normalize(raw), t = N.text;
+  // health detection
+  let hw = 0, terms = new Set();
+  for (const [re, w] of HEALTH){ for (const m of t.matchAll(re)){ if (!terms.has(m[0])){ terms.add(m[0]); hw += w; } } }
+  const strong = [...terms].length;
+  const isHealth = hw >= 4 && strong >= 2;
+  if (!isHealth) return { health:false, terms:[...terms] };
+
+  // rules
+  const hits = {}, marks = [];
+  const found = [];
+  for (const r of RULES){
+    const ms = [...t.matchAll(r.re)];
+    if (!ms.length) continue;
+    hits[r.cat] = (hits[r.cat]||0) + 1;
+    found.push({ rule:r, cat:r.cat, sample: raw.slice(N.map[ms[0].index], N.map[ms[0].index + ms[0][0].length - 1] + 1) });
+    for (const m of ms.slice(0,6)) marks.push({ s:N.map[m.index], e:N.map[m.index + m[0].length - 1] + 1, cls: r.cat==="dose" ? "dose" : POS.has(r.cat) ? "pos" : "neg" });
+  }
+  const h = c => hits[c] || 0;
+
+  // tone signals
+  const excl = (raw.match(/!/g)||[]).length;
+  const letters = raw.replace(/[^A-Za-zÀ-ÿ]/g,"");
+  const capsRatio = letters.length > 40 ? (raw.replace(/[^A-ZÀ-Þ]/g,"").length / letters.length) : 0;
+  const emoji = (raw.match(/\p{Extended_Pictographic}/gu)||[]).length;
+
+  const crit = [];
+  const consensus = clamp(72 - 22*h("consensus") - 28*h("harm") + 8*h("hedge"));
+  crit.push({ name:"c1", score:consensus, note: h("harm") ? "c1harm" : h("consensus") ? "c1cons" : "c1ok" });
+  const evidence = clamp(30 + 25*Math.min(h("evidence"),2) + 20*h("authority") - 15*h("anecdote"));
+  crit.push({ name:"c2", score:evidence, note: (h("evidence")||h("authority")) ? "c2ev" : h("anecdote") ? "c2anec" : "c2none" });
+  const author = clamp(40 + 35*Math.min(h("author"),1) + 10*h("authority") - 10*h("anecdote") - 10*h("commercial"));
+  crit.push({ name:"c3", score:author, note: h("author") ? "c3yes" : "c3no" });
+  const commercial = clamp(100 - 28*h("commercial"));
+  crit.push({ name:"c4", score:commercial, note: h("commercial") ? "c4yes" : "c4no" });
+  const tone = clamp(88 - 18*h("tone") - Math.min(30, Math.max(0, excl-1)*4) - (capsRatio > .3 ? 20 : capsRatio > .15 ? 10 : 0) - Math.min(10, Math.max(0, emoji-4)*2) + 4*h("hedge"));
+  crit.push({ name:"c5", score:tone, note: tone < 50 ? "c5bad" : tone < 75 ? "c5mid" : "c5ok" });
+
+  let score = consensus*.35 + evidence*.20 + author*.15 + commercial*.15 + tone*.15;
+  if (h("harm")) score = Math.min(score, 32 - 12*(h("harm")-1));
+  if (h("dose") && !h("hedge")) score -= 8;
+  score = clamp(score);
+
+  const vIdx = score>=80 ? 4 : score>=60 ? 3 : score>=40 ? 2 : score>=20 ? 1 : 0;
+  const words = raw.trim().split(/\s+/).length;
+  return { health:true, score, vIdx, crit, found, harm:h("harm"), dose:h("dose"), words, topic: topicOf(t), marks, raw };
+}
+function list(a){ return a.length<2 ? a.join("") : a.slice(0,-1).join(", ") + T("and") + a[a.length-1]; }
+function topicOf(t){
+  const T2 = [/vaccin|vacun/, /antibiot/, /cancer|tumo/, /diabet|insulin|blood sugar/, /ozempic|semaglut|wegovy|weight loss|bajar de peso|perder peso/,
+    /supplement|suplement|vitamin/, /anxiety|ansiedad|depress|antidepress|mental/, /covid|flu|gripe|grippe|resfriado|cold\b/, /detox|desintox|cleanse/,
+    /pain|dolor|ibuprofen|paracetamol|acetaminophen|tylenol|advil/, /blood pressure|hypertens|presion arterial|cholesterol|colesterol/, /hormon|thyroid|tiroid/];
+  for (let i = 0; i < T2.length; i++) if (T2[i].test(t)) return i;
+  return 12;
+}
+
+/* ---------- rendering ---------- */
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const colorFor = s => s>=60 ? "var(--good)" : s>=40 ? "var(--warn)" : "var(--bad)";
+
+function render(r, meta){
+  const out = $("#out"); out.replaceChildren();
+  const card = el("article","report");
+  const head = el("div","rhead");
+  head.append(el("span","src", meta.example ? T("exampleLabel") : meta.label.replace("{pasted}", T("pasted"))));
+  head.append(el("span","tag", meta.example ? T("tagExample") : r.health ? T("tagHealth") : T("tagSkip")));
+  card.append(head);
+
+  if (!r.health){
+    const s = el("div","skipcard");
+    s.append(el("p","big",T("skipBig")));
+    s.append(el("p",null,T("skipText")));
+    card.append(s); out.append(card); return;
+  }
+  const body = el("div","rbody");
+  body.append(dial(r.score));
+  const sum = el("div","sum");
+  const v = el("p","verdict", STR[LANG].v[r.vIdx]); v.style.color = colorFor(r.score); sum.append(v);
+  sum.append(el("div","topic", STR[LANG].topics[r.topic]));
+  const neg = r.found.filter(f => !POS.has(f.cat) && f.cat!=="dose").sort((a,b)=>(b.cat==="harm")-(a.cat==="harm")).map(f => labelOf(f.rule).toLowerCase());
+  const pos = r.found.filter(f => POS.has(f.cat)).map(f => labelOf(f.rule).toLowerCase());
+  const summary = neg.length && pos.length ? T("sBoth",{n:list(neg.slice(0,3)),p:list(pos.slice(0,2))})
+    : neg.length ? T("sNeg",{n:list(neg.slice(0,3))}) : pos.length ? T("sPos",{p:list(pos.slice(0,3))}) : T("sNone");
+  sum.append(el("p",null, summary));
+  const conf = r.words < 15 ? T("confLow") : r.words < 50 ? T("confMid") : "";
+  if (conf) sum.append(el("div","conf", conf));
+  body.append(sum); card.append(body);
+
+  const crit = el("div","sec"); crit.append(el("h3",null,T("hScored")));
+  for (const c of r.crit){
+    const row = el("div","c");
+    row.append(el("span","name",T(c.name)), el("span","val",String(c.score)));
+    const bar = el("div","bar"), i = el("i"); i.style.width = c.score + "%"; i.style.background = colorFor(c.score); bar.append(i);
+    row.append(bar, el("span","note",T(c.note))); crit.append(row);
+  }
+  card.append(crit);
+
+  if (r.found.length){
+    const f = el("div","sec"); f.append(el("h3",null,T("hFound")));
+    const ul = el("ul","flags");
+    for (const x of r.found){ const li = el("li", POS.has(x.cat) ? "pos" : "neg", `${labelOf(x.rule)} — “${x.sample.trim()}”`); ul.append(li); }
+    f.append(ul); card.append(f);
+  }
+  if (r.harm || r.dose) card.append(el("div","safety", r.harm ? T("safeHarm") : T("safeDose")));
+
+  const tx = el("div","sec"); tx.append(el("h3",null,T("hText")));
+  const lg = el("div","legend");
+  [["var(--mark-bad)",T("lgBad")],["var(--mark-warn)",T("lgDose")],["var(--mark-good)",T("lgGood")]].forEach(([c,l])=>{ const s = el("span"); const b = el("b"); b.style.background = c; s.append(b, document.createTextNode(l)); lg.append(s); });
+  tx.append(lg, highlighted(r.raw, r.marks)); card.append(tx);
+  out.append(card);
+}
+function highlighted(raw, marks){
+  const box = el("div","text");
+  const ms = marks.slice().sort((a,b)=>a.s-b.s||b.e-a.e); let pos = 0;
+  for (const m of ms){
+    if (m.s < pos) continue;
+    if (m.s > pos) box.append(document.createTextNode(raw.slice(pos, m.s)));
+    box.append(el("mark", m.cls, raw.slice(m.s, m.e))); pos = m.e;
+  }
+  box.append(document.createTextNode(raw.slice(pos)));
+  return box;
+}
+function dial(score){
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox","0 0 180 150"); svg.setAttribute("class","dial"); svg.setAttribute("role","img"); svg.setAttribute("aria-label",T("aria",{n:score}));
+  const R=70, cx=90, cy=90, start=Math.PI*1.15, end=-Math.PI*0.15, span=start-end;
+  const pt = a => [cx + R*Math.cos(a), cy - R*Math.sin(a)];
+  const arc = (a0,a1) => { const [x0,y0]=pt(a0), [x1,y1]=pt(a1); return `M${x0} ${y0} A${R} ${R} 0 ${(a0-a1)>Math.PI?1:0} 1 ${x1} ${y1}`; };
+  const path = (d,stroke) => { const p=document.createElementNS(NS,"path"); p.setAttribute("d",d); p.setAttribute("fill","none"); p.setAttribute("stroke",stroke); p.setAttribute("stroke-width","12"); p.setAttribute("stroke-linecap","round"); return p; };
+  const txt = (x,y,size,fill,s,w) => { const t=document.createElementNS(NS,"text"); t.setAttribute("x",x); t.setAttribute("y",y); t.setAttribute("text-anchor","middle"); t.setAttribute("font-size",size); t.setAttribute("fill",fill); if(w) t.setAttribute("font-weight",w); t.setAttribute("font-family","Bricolage Grotesque, system-ui, sans-serif"); t.textContent=s; return t; };
+  svg.append(path(arc(start,end),"var(--line)"));
+  if (score > 0) svg.append(path(arc(start, start - span*score/100), colorFor(score)));
+  const [x0,y0]=pt(start), [x1,y1]=pt(end);
+  svg.append(txt(cx,cy+6,42,"var(--ink)",String(score),700), txt(cx,cy+28,12,"var(--muted)",T("outOf")), txt(x0,y0+22,11,"var(--muted)","0"), txt(x1,y1+22,11,"var(--muted)","100"));
+  return svg;
+}
+
+/* ---------- link reader (only when opened through the helper program) ---------- */
+const SERVED = location.protocol === "http:" && /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+let readerOn = false, readerChecked = false;
+function paintMode(){ $("#mode").classList.toggle("on", readerOn); $("#modeText").textContent = !readerChecked ? T("modeChecking") : readerOn ? T("modeOn") : T("modeOff"); }
+(async () => {
+  if (SERVED){ try { const r = await fetch("/api/ping"); readerOn = r.ok; } catch {} }
+  readerChecked = true; paintMode();
+})();
+
+function platformOf(u){
+  try { const h = new URL(u).hostname.replace(/^(www|m|web|mobile)\./,"");
+    if (/(^|\.)instagram\.com$/.test(h)) return "Instagram";
+    if (/(^|\.)(facebook\.com|fb\.watch|fb\.com)$/.test(h)) return "Facebook";
+  } catch {} return null;
+}
+function setStatus(t, err){ const s = $("#status"); s.textContent = t; s.classList.toggle("err", !!err); }
+
+$("#clear").onclick = () => { $("#url").value = ""; $("#caption").value = ""; setStatus(""); last = null; $("#out").replaceChildren(); };
+$("#form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const url = $("#url").value.trim();
+  let text = $("#caption").value.trim();
+  const platform = url ? platformOf(url) : null;
+  if (url && !platform){ setStatus(T("errHost"), true); return; }
+  if (!url && !text){ setStatus(T("errEmpty"), true); return; }
+  let author = "";
+  if (!text && readerOn){
+    $("#go").disabled = true; setStatus(T("reading"));
+    try {
+      const r = await fetch("/api/fetch?url=" + encodeURIComponent(url));
+      const j = await r.json();
+      if (j.ok && j.text){ text = j.text; author = j.author || ""; $("#caption").value = text; }
+    } catch {}
+    $("#go").disabled = false;
+  }
+  if (!text){
+    setStatus(readerOn ? T("errRead") : T("errNoReader"), true);
+    $("#caption").focus(); return;
+  }
+  setStatus("");
+  const label = [platform || "{pasted}", author ? "@" + author : "", url.replace(/^https?:\/\/(www\.)?/,"").slice(0,80)].filter(Boolean).join(" · ");
+  last = { r: analyze(text), meta: { label } }; render(last.r, last.meta);
+});
+
+/* ---------- example + language switch ---------- */
+const EXAMPLE = {
+ en:`🚨 DOCTORS DON'T WANT YOU TO KNOW THIS!!! 🚨
+Got a cold? Don't wait for an appointment — take your leftover antibiotics, 500 mg three times a day, and it's gone in 2 days. It worked for me and my whole family!
+No side effects, 100% natural immune boost combo in my shop 👉 link in bio. Use code HEALTH20 for 20% off. Share before they delete this!`,
+ es:`🚨 ¡¡¡LOS MÉDICOS NO QUIEREN QUE SEPAS ESTO!!! 🚨
+¿Tienes un resfriado? No esperes a la cita: toma los antibióticos que te sobraron, 500 mg 3 veces al día, y en 2 días se te quita. ¡Me funcionó a mí y a toda mi familia!
+Sin efectos secundarios, refuerza tu sistema inmune con mi combo 100% natural 👉 enlace en mi bio. Usa el código SALUD20 para 20% de descuento. ¡Comparte antes de que lo borren!`
+};
+let last = null;
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = T(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(n => { n.placeholder = T(n.dataset.i18nPh); });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+  paintMode();
+  if (!last || last.meta.example) last = { r: analyze(EXAMPLE[LANG]), meta: { example: true } };
+  render(last.r, last.meta);
+  setStatus("");
+}
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => {
+  LANG = b.dataset.lang; try { localStorage.setItem("pp-lang", LANG); } catch {} applyLang();
+});
+applyLang();
+</script>
+</body>
+</html>

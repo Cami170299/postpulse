@@ -1,0 +1,37 @@
+POST PULSE — puntuación de confianza para publicaciones de salud en Instagram y Facebook
+========================================================================================
+
+Post Pulse funciona por completo en tu computadora. No necesita Claude, ni una cuenta, ni ningún servicio de IA en internet.
+La página se abre en español. Usa el botón ES / EN de arriba a la derecha para cambiar de idioma.
+
+DOS FORMAS DE USARLO
+
+1) Rápida: haz doble clic en PostPulse.html
+   Se abre en tu navegador. Pega el texto de la publicación (cópialo desde la app de Instagram o Facebook) y el enlace, y pulsa "Analizar publicación".
+   De esta forma la página no puede leer los enlaces por sí sola, porque Instagram y Facebook impiden que las páginas web lo hagan.
+
+2) Con el lector de enlaces: haz doble clic en "Start Post Pulse.command"
+   Se abre una ventana de Terminal y Post Pulse se abre en tu navegador. Pega solo el enlace y la app obtiene el texto de la publicación.
+   Deja la ventana de Terminal abierta mientras la usas y ciérrala (o pulsa Ctrl+C) cuando termines.
+   La primera vez, macOS puede decir que el archivo es de un desarrollador no identificado: haz clic derecho, elige Abrir y luego Abrir otra vez.
+   Necesita Python 3 (si falta, macOS te ofrecerá instalar las Command Line Tools).
+
+   Las publicaciones privadas o que piden iniciar sesión no se pueden leer. En ese caso, pega su texto.
+
+CÓMO SE CALCULA LA PUNTUACIÓN
+
+Primero se comprueba si la publicación trata de salud: medicamentos, suplementos, síntomas, tratamientos, vacunas o afirmaciones de salud. Si no, se omite y no recibe puntuación.
+
+Las publicaciones de salud reciben una puntuación de 0 a 100 a partir de cinco criterios:
+  - Acuerdo con el consenso médico (35 %)
+  - Evidencia y fuentes (20 %)
+  - Credibilidad del autor (15 %)
+  - Interés comercial o conflicto de intereses (15 %)
+  - Tono y enfoque (15 %)
+
+Un consejo peligroso deja la puntuación por debajo de 35. Por ejemplo: pedir que se deje un medicamento, tomar antibióticos para un resfriado, tomar medicamentos sin receta, duplicar una dosis o usar un remedio peligroso conocido.
+
+La página resalta cada frase que influyó en la puntuación: en rojo las señales de alerta, en ámbar las dosis concretas y en verde las señales de confianza.
+Reconoce textos en español, inglés y francés.
+
+La puntuación sale de reglas fijas, no de un modelo de IA. Puede no detectar ironía, afirmaciones que solo aparecen en imágenes o videos, ni expresiones que no conoce. Úsala como una primera lectura, no como consejo médico.
